@@ -14,8 +14,7 @@
 		#info{position:absolute;top:10px;left:10px;color:#00ffcc;font-size:13px;
 			background:rgba(0,0,0,0.65);padding:10px 14px;border-radius:8px;
 			border:1px solid #00ffcc44;z-index:100;pointer-events:none;}
-		#info h3{margin:0 0 5px 0;color:#fff;font-size:15px;}
-		#info p{margin:2px 0;}
+		#info h3{margin:0 0 5px 0;color:#fff;font-size:15px;} #info p{margin:2px 0;}
 	</style>
 </head>
 <body>
@@ -26,14 +25,13 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 6 – docking ports with glowing torus collars
+// COMMIT 7 – habitat modules with porthole windows
 
 var scene,camera,renderer,clock,deltaTime,totalTime;
 var arToolkitSource,arToolkitContext;
 var markerRoot1,spaceStation,ringGroup,panelGroup;
 
-initialize();
-animate();
+initialize(); animate();
 
 function initialize(){
 	scene=new THREE.Scene();
@@ -41,39 +39,34 @@ function initialize(){
 	var dir=new THREE.DirectionalLight(0xffffff,1.2); dir.position.set(5,10,5); scene.add(dir);
 	var ptB=new THREE.PointLight(0x4488ff,0.8,20); ptB.position.set(-3,3,-3); scene.add(ptB);
 	var ptO=new THREE.PointLight(0xff8844,0.5,15); ptO.position.set(3,-2,3); scene.add(ptO);
-
 	camera=new THREE.Camera(); scene.add(camera);
 	renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-	renderer.setClearColor(new THREE.Color('lightgrey'),0);
-	renderer.setSize(640,480);
-	renderer.domElement.style.position='absolute';
-	renderer.domElement.style.top='0px'; renderer.domElement.style.left='0px';
+	renderer.setClearColor(new THREE.Color('lightgrey'),0); renderer.setSize(640,480);
+	renderer.domElement.style.position='absolute'; renderer.domElement.style.top='0px'; renderer.domElement.style.left='0px';
 	document.body.appendChild(renderer.domElement);
 	clock=new THREE.Clock(); deltaTime=0; totalTime=0;
-
 	arToolkitSource=new THREEx.ArToolkitSource({sourceType:'webcam'});
 	function onResize(){
 		arToolkitSource.onResize(); arToolkitSource.copySizeTo(renderer.domElement);
 		if(arToolkitContext.arController!==null) arToolkitSource.copySizeTo(arToolkitContext.arController.canvas);
 	}
-	arToolkitSource.init(function onReady(){onResize();});
-	window.addEventListener('resize',function(){onResize();});
+	arToolkitSource.init(function onReady(){onResize();}); window.addEventListener('resize',function(){onResize();});
 	arToolkitContext=new THREEx.ArToolkitContext({cameraParametersUrl:'data/camera_para.dat',detectionMode:'mono'});
 	arToolkitContext.init(function onCompleted(){camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());});
 	markerRoot1=new THREE.Group(); scene.add(markerRoot1);
 	new THREEx.ArMarkerControls(arToolkitContext,markerRoot1,{type:'pattern',patternUrl:'data/hiro.patt'});
-
 	spaceStation=new THREE.Group(); spaceStation.scale.set(0.55,0.55,0.55); markerRoot1.add(spaceStation);
 
 	var metalMat=new THREE.MeshPhongMaterial({color:0xaabbcc,specular:0x445566,shininess:80});
 	var darkMat =new THREE.MeshPhongMaterial({color:0x334455,specular:0x223344,shininess:60});
-	var ringMat =new THREE.MeshPhongMaterial({color:0x7a8fa8,specular:0xaabbcc,shininess:90,transparent:true,opacity:0.8});
+	var ringMat =new THREE.MeshPhongMaterial({color:0x7a8fa8,transparent:true,opacity:0.8});
 	var solarMat=new THREE.MeshPhongMaterial({color:0x1a1a8c,specular:0x4444ff,shininess:120,transparent:true,opacity:0.85,side:THREE.DoubleSide});
-	var glowMat =new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00aa88,shininess:200,transparent:true,opacity:0.7});
+	var glowMat =new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00aa88,transparent:true,opacity:0.7});
+	var winMat  =new THREE.MeshPhongMaterial({color:0x88ccff,emissive:0x224466,shininess:300,transparent:true,opacity:0.6});
 
-	// Hub + band
+	// Hub
 	var hub=new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),metalMat); hub.position.y=1.1; spaceStation.add(hub);
-	var band=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat); band.position.y=1.1; spaceStation.add(band);
+	spaceStation.add(Object.assign(new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat),{position:{x:0,y:1.1,z:0}}));
 
 	// Spines
 	var spine=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12),darkMat);
@@ -83,8 +76,7 @@ function initialize(){
 
 	// Ring
 	ringGroup=new THREE.Group(); ringGroup.position.y=1.1; spaceStation.add(ringGroup);
-	var torus=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.22,10,48),ringMat);
-	torus.rotation.x=Math.PI/2; ringGroup.add(torus);
+	var torus=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.22,10,48),ringMat); torus.rotation.x=Math.PI/2; ringGroup.add(torus);
 	for(var s=0;s<6;s++){
 		var sg=new THREE.Group(); sg.rotation.y=(s/6)*Math.PI*2;
 		var sm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),darkMat);
@@ -102,13 +94,25 @@ function initialize(){
 		}
 	});
 
-	// Docking Ports
-	[{x:0,y:2.6,z:0,h:false},{x:0,y:-0.4,z:0,h:false},
-	 {x:2.5,y:1.1,z:0,h:true},{x:-2.5,y:1.1,z:0,h:true}].forEach(function(p){
+	// Docking ports
+	[{x:0,y:2.6,z:0,h:false},{x:0,y:-0.4,z:0,h:false},{x:2.5,y:1.1,z:0,h:true},{x:-2.5,y:1.1,z:0,h:true}].forEach(function(p){
 		var dock=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.4,12),darkMat);
 		dock.position.set(p.x,p.y,p.z); if(p.h) dock.rotation.z=Math.PI/2; spaceStation.add(dock);
 		var collar=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.04,6,16),glowMat);
 		collar.position.set(p.x,p.y,p.z); if(p.h) collar.rotation.y=Math.PI/2; spaceStation.add(collar);
+	});
+
+	// Habitat Modules with porthole windows
+	[-1.4,1.4].forEach(function(xOff){
+		var mod=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.1,14),metalMat);
+		mod.position.set(xOff,1.1,0); spaceStation.add(mod);
+		for(var w=0;w<3;w++){
+			var a=(w/3)*Math.PI*2;
+			var win=new THREE.Mesh(new THREE.CircleGeometry(0.07,10),winMat);
+			win.position.set(xOff+Math.sin(a)*0.33,1.1,Math.cos(a)*0.33);
+			win.lookAt(new THREE.Vector3(xOff+Math.sin(a)*2,1.1,Math.cos(a)*2));
+			spaceStation.add(win);
+		}
 	});
 }
 
@@ -119,9 +123,7 @@ function update(){
 }
 function render(){renderer.render(scene,camera);}
 function animate(){
-	requestAnimationFrame(animate);
-	deltaTime=clock.getDelta(); totalTime+=deltaTime;
-	update(); render();
+	requestAnimationFrame(animate); deltaTime=clock.getDelta(); totalTime+=deltaTime; update(); render();
 }
 </script>
 </body>
