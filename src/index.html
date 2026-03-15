@@ -11,13 +11,9 @@
 	<script src="threex/threex-armarkercontrols.js"></script>
 	<style>
 		body { margin:0; overflow:hidden; font-family:Monospace; background:#000; }
-		#info {
-			position:absolute; top:10px; left:10px;
-			color:#00ffcc; font-size:13px;
-			background:rgba(0,0,0,0.65); padding:10px 14px;
-			border-radius:8px; border:1px solid #00ffcc44;
-			z-index:100; pointer-events:none;
-		}
+		#info { position:absolute; top:10px; left:10px; color:#00ffcc; font-size:13px;
+			background:rgba(0,0,0,0.65); padding:10px 14px; border-radius:8px;
+			border:1px solid #00ffcc44; z-index:100; pointer-events:none; }
 		#info h3 { margin:0 0 5px 0; color:#fff; font-size:15px; }
 		#info p  { margin:2px 0; }
 	</style>
@@ -30,7 +26,7 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 2 – central hub sphere and equatorial band
+// COMMIT 3 – horizontal and vertical spine cylinders
 
 var scene, camera, renderer, clock, deltaTime, totalTime;
 var arToolkitSource, arToolkitContext;
@@ -43,17 +39,11 @@ function initialize() {
 	scene = new THREE.Scene();
 	scene.add(new THREE.AmbientLight(0x334466, 1.0));
 	var dir = new THREE.DirectionalLight(0xffffff, 1.2);
-	dir.position.set(5, 10, 5);
-	scene.add(dir);
-	var ptBlue = new THREE.PointLight(0x4488ff, 0.8, 20);
-	ptBlue.position.set(-3, 3, -3);
-	scene.add(ptBlue);
-	var ptOrange = new THREE.PointLight(0xff8844, 0.5, 15);
-	ptOrange.position.set(3, -2, 3);
-	scene.add(ptOrange);
+	dir.position.set(5, 10, 5); scene.add(dir);
+	scene.add(Object.assign(new THREE.PointLight(0x4488ff,0.8,20),{position:{x:-3,y:3,z:-3}}));
+	scene.add(Object.assign(new THREE.PointLight(0xff8844,0.5,15),{position:{x:3,y:-2,z:3}}));
 
-	camera = new THREE.Camera();
-	scene.add(camera);
+	camera = new THREE.Camera(); scene.add(camera);
 
 	renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 	renderer.setClearColor(new THREE.Color('lightgrey'), 0);
@@ -63,9 +53,7 @@ function initialize() {
 	renderer.domElement.style.left = '0px';
 	document.body.appendChild(renderer.domElement);
 
-	clock = new THREE.Clock();
-	deltaTime = 0;
-	totalTime = 0;
+	clock = new THREE.Clock(); deltaTime = 0; totalTime = 0;
 
 	arToolkitSource = new THREEx.ArToolkitSource({ sourceType:'webcam' });
 	function onResize() {
@@ -76,20 +64,11 @@ function initialize() {
 	}
 	arToolkitSource.init(function onReady() { onResize(); });
 	window.addEventListener('resize', function() { onResize(); });
+	arToolkitContext = new THREEx.ArToolkitContext({ cameraParametersUrl:'data/camera_para.dat', detectionMode:'mono' });
+	arToolkitContext.init(function onCompleted() { camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix()); });
 
-	arToolkitContext = new THREEx.ArToolkitContext({
-		cameraParametersUrl: 'data/camera_para.dat',
-		detectionMode: 'mono'
-	});
-	arToolkitContext.init(function onCompleted() {
-		camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());
-	});
-
-	markerRoot1 = new THREE.Group();
-	scene.add(markerRoot1);
-	new THREEx.ArMarkerControls(arToolkitContext, markerRoot1, {
-		type:'pattern', patternUrl:'data/hiro.patt'
-	});
+	markerRoot1 = new THREE.Group(); scene.add(markerRoot1);
+	new THREEx.ArMarkerControls(arToolkitContext, markerRoot1, { type:'pattern', patternUrl:'data/hiro.patt' });
 
 	spaceStation = new THREE.Group();
 	spaceStation.scale.set(0.55, 0.55, 0.55);
@@ -99,14 +78,21 @@ function initialize() {
 	var darkMat  = new THREE.MeshPhongMaterial({ color:0x334455, specular:0x223344, shininess:60 });
 
 	// Central Hub
-	var hub = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 16), metalMat);
-	hub.position.y = 1.1;
-	spaceStation.add(hub);
+	var hub = new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16), metalMat);
+	hub.position.y = 1.1; spaceStation.add(hub);
 
-	// Equatorial band
-	var band = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 8, 32), darkMat);
-	band.position.y = 1.1;
-	spaceStation.add(band);
+	var band = new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32), darkMat);
+	band.position.y = 1.1; spaceStation.add(band);
+
+	// Horizontal Spine
+	var spine = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12), darkMat);
+	spine.rotation.z = Math.PI/2; spine.position.y = 1.1;
+	spaceStation.add(spine);
+
+	// Vertical Spine
+	var vSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12), darkMat);
+	vSpine.position.y = 1.1;
+	spaceStation.add(vSpine);
 }
 
 function update() {
@@ -116,10 +102,8 @@ function update() {
 function render()  { renderer.render(scene, camera); }
 function animate() {
 	requestAnimationFrame(animate);
-	deltaTime  = clock.getDelta();
-	totalTime += deltaTime;
-	update();
-	render();
+	deltaTime = clock.getDelta(); totalTime += deltaTime;
+	update(); render();
 }
 </script>
 </body>
