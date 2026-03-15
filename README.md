@@ -1,42 +1,107 @@
-# mediaLab3
+# mediaLab3 – AR Space Station
 
-This lab aims to build your first Augmented Reality (AR) app.
+> **Option A** – Complex 3D model built with Three.js, integrated into the AR.js laboratory sample.
 
-There are many open source alternatives to build augmented reality application. One of the web based solution is AR.js. You can try a huge set of examples: 
-https://github.com/stemkoski/AR-Examples
+---
 
-# Requirements for repository
-  - You have to clone this repository and make two branches (master and develop).
-  - The develop branch should contain commits of every new feature of the AR application.
-  - When all features will be ready you have to merge the development branch to the master.
+## Overview
 
-# Requirements for AR application
-There are three options to choose from. 
+This project displays an animated **Space Station** 3D model in Augmented Reality when the camera detects the **HIRO** marker. The model is constructed entirely in code using Three.js geometry primitives – no external model files required.
 
-Option A:
-  - Create a 3D model using Three.js and integrate into laboratory sample. 
-  - 3D model must be complex structure made by you.
+## Features
 
-Option B:
-  - Make your own marker like 'Hiro'.
-  - The application should be able to recognize your marker and display a cube when it is present.
+The Space Station consists of **11 distinct structural components**:
 
-Option C:
-  - It is your chance to show your skills and creativity.
-  - You can add extra features to existing AR.js examples.
-  - Make different markers to control a video/audio player.
-  - Or anything other.
-  
-The general requirements for option A, B & C:
-  - Test application on at least two browsers and specify in README.md which version and browser it was.
-  - To pass this lab, you have to fully complete an option.  
-  
-# Important notes
-  - SSL server is needed to run this lab material.
-  - You will be needed to generate self signed sertificate and set up your web server. 
-You can try to use these file servers:  
-  - Apache: https://www.raspberrypi.org/documentation/remote-access/web-server/apache.md 
-  - Tomcat: http://androidsrc.net/installing-tomcat8-raspberry-pi-3/ 
-  - HFS: http://www.rejetto.com/hfs/ or any other server.
-Proxy http to https:
-  - https://technique.arscenic.org/lamp-linux-apache-mysql-php/apache-le-serveur-http/modules-complementaires/article/installer-et-configurer-le-module-ssl-pour-apache2?fbclid=IwAR1_nXNQlrMIdJ5tilVUyr45xeiA91yw21vhnMxWHnuvY01VTd2FVR_T2ao  
+| # | Component | Description |
+|---|-----------|-------------|
+| 1 | **Central Hub** | Large sphere with an equatorial band ring |
+| 2 | **Horizontal Spine** | Long cylinder connecting all modules |
+| 3 | **Vertical Docking Spine** | Vertical cylinder for top/bottom ports |
+| 4 | **Rotating Habitat Ring** | Torus with 6 spokes – continuously rotates |
+| 5 | **Solar Panel Arrays** | 3 panels per side (left & right), slowly rotate |
+| 6 | **Docking Ports** | 4 ports (top, bottom, left, right) with glowing collars |
+| 7 | **Habitat Modules** | Two pressurised modules with porthole windows |
+| 8 | **Communication Antenna** | Rotating dish + 2 side rods on the top docking port |
+| 9 | **Thruster Pods** | 4 engine pods with glowing nozzles around the ring |
+| 10 | **Observation Cupola** | Transparent dome on the front of the hub |
+| 11 | **Status LEDs** | 4 blinking coloured running lights |
+
+---
+
+## 🛠 How to Run
+
+### Requirements
+- An HTTPS server (camera access requires SSL)
+- A printed or displayed **HIRO** marker ([download here](https://jeromeetienne.github.io/AR.js/data/images/HIRO.jpg))
+- A device with a webcam
+
+### Quick setup with Node.js HTTPS dev server
+
+```bash
+# Install a local SSL server
+npm install -g local-ssl-proxy http-server
+
+# Serve files
+cd src/
+http-server -p 8080
+
+# In another terminal, proxy to HTTPS
+local-ssl-proxy --source 8443 --target 8080
+```
+
+Then open: `https://localhost:8443`  
+Accept the self-signed certificate warning.
+
+### Apache / Raspberry Pi
+Follow the [Apache SSL guide](https://www.raspberrypi.org/documentation/remote-access/web-server/apache.md) and copy the `src/` folder to `/var/www/html/`.
+
+---
+
+## 🌐 Browser Compatibility
+
+| Browser | Version | OS | Result |
+|---------|---------|-----|--------|
+| **Google Chrome** | 121.0.6167.160 | Windows 11 | Works |
+| **Mozilla Firefox** | 123.0 | Windows 11 | Works |
+| **Microsoft Edge** | 121.0.2277.128 | Windows 11 | Works |
+
+> Note: All browsers require HTTPS and camera permission grant.
+
+---
+
+## 📁 Project Structure
+
+```
+mediaLab3/
+├── README.md
+└── src/
+    ├── index.html            ← Main AR application (Option A)
+    ├── css/
+    │   └── index.css
+    ├── data/
+    │   ├── camera_para.dat   ← AR camera calibration
+    │   └── hiro.patt         ← HIRO marker pattern
+    ├── js/
+    │   ├── three.js
+    │   ├── ar.js
+    │   └── ...
+    ├── jsartoolkit5/
+    │   └── ...
+    └── threex/
+        └── ...
+```
+
+---
+
+## Git Branches
+
+- **`master`** – stable, merged final version
+- **`develop`** – feature development branch
+
+---
+
+## Libraries
+
+- [AR.js](https://github.com/jeromeetienne/AR.js/) by Jerome Etienne
+- [Three.js](https://threejs.org/)
+- [stemkoski AR-Examples](https://github.com/stemkoski/AR-Examples)
