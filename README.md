@@ -28,7 +28,7 @@ The Space Station consists of **11 distinct structural components**:
 
 ---
 
-## 🛠 How to Run
+## How to Run
 
 ### Requirements
 - An HTTPS server (camera access requires SSL)
@@ -57,7 +57,7 @@ Follow the [Apache SSL guide](https://www.raspberrypi.org/documentation/remote-a
 
 ---
 
-## 🌐 Browser Compatibility
+## Browser Compatibility
 
 | Browser | Version | OS | Result |
 |---------|---------|-----|--------|
@@ -69,7 +69,7 @@ Follow the [Apache SSL guide](https://www.raspberrypi.org/documentation/remote-a
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 mediaLab3/
