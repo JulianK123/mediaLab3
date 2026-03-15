@@ -25,11 +25,11 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 7 – habitat modules with porthole windows
+// COMMIT 8 – rotating communication antenna dish
 
 var scene,camera,renderer,clock,deltaTime,totalTime;
 var arToolkitSource,arToolkitContext;
-var markerRoot1,spaceStation,ringGroup,panelGroup;
+var markerRoot1,spaceStation,ringGroup,panelGroup,antGroup;
 
 initialize(); animate();
 
@@ -63,56 +63,43 @@ function initialize(){
 	var solarMat=new THREE.MeshPhongMaterial({color:0x1a1a8c,specular:0x4444ff,shininess:120,transparent:true,opacity:0.85,side:THREE.DoubleSide});
 	var glowMat =new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00aa88,transparent:true,opacity:0.7});
 	var winMat  =new THREE.MeshPhongMaterial({color:0x88ccff,emissive:0x224466,shininess:300,transparent:true,opacity:0.6});
+	var antMat  =new THREE.MeshPhongMaterial({color:0xdddddd,specular:0xffffff,shininess:200});
 
 	// Hub
 	var hub=new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),metalMat); hub.position.y=1.1; spaceStation.add(hub);
-	spaceStation.add(Object.assign(new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat),{position:{x:0,y:1.1,z:0}}));
-
+	var band=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat); band.position.y=1.1; spaceStation.add(band);
 	// Spines
-	var spine=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12),darkMat);
-	spine.rotation.z=Math.PI/2; spine.position.y=1.1; spaceStation.add(spine);
-	var vSpine=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12),darkMat);
-	vSpine.position.y=1.1; spaceStation.add(vSpine);
-
+	var spine=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12),darkMat); spine.rotation.z=Math.PI/2; spine.position.y=1.1; spaceStation.add(spine);
+	var vSpine=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12),darkMat); vSpine.position.y=1.1; spaceStation.add(vSpine);
 	// Ring
 	ringGroup=new THREE.Group(); ringGroup.position.y=1.1; spaceStation.add(ringGroup);
 	var torus=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.22,10,48),ringMat); torus.rotation.x=Math.PI/2; ringGroup.add(torus);
-	for(var s=0;s<6;s++){
-		var sg=new THREE.Group(); sg.rotation.y=(s/6)*Math.PI*2;
-		var sm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),darkMat);
-		sm.position.x=0.9; sm.rotation.z=Math.PI/2; sg.add(sm); ringGroup.add(sg);
-	}
-
+	for(var s=0;s<6;s++){var sg=new THREE.Group(); sg.rotation.y=(s/6)*Math.PI*2; var sm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),darkMat); sm.position.x=0.9; sm.rotation.z=Math.PI/2; sg.add(sm); ringGroup.add(sg);}
 	// Solar panels
 	panelGroup=new THREE.Group(); panelGroup.position.y=1.1; spaceStation.add(panelGroup);
 	[-1,1].forEach(function(side){
-		var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.2,8),darkMat);
-		arm.rotation.z=Math.PI/2; arm.position.x=side*1.85; panelGroup.add(arm);
-		for(var p=-1;p<=1;p++){
-			var panel=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,0.55),solarMat);
-			panel.position.x=side*2.65; panel.position.z=p*0.65; panelGroup.add(panel);
-		}
+		var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.2,8),darkMat); arm.rotation.z=Math.PI/2; arm.position.x=side*1.85; panelGroup.add(arm);
+		for(var p=-1;p<=1;p++){var panel=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,0.55),solarMat); panel.position.x=side*2.65; panel.position.z=p*0.65; panelGroup.add(panel);}
 	});
-
 	// Docking ports
 	[{x:0,y:2.6,z:0,h:false},{x:0,y:-0.4,z:0,h:false},{x:2.5,y:1.1,z:0,h:true},{x:-2.5,y:1.1,z:0,h:true}].forEach(function(p){
-		var dock=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.4,12),darkMat);
-		dock.position.set(p.x,p.y,p.z); if(p.h) dock.rotation.z=Math.PI/2; spaceStation.add(dock);
-		var collar=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.04,6,16),glowMat);
-		collar.position.set(p.x,p.y,p.z); if(p.h) collar.rotation.y=Math.PI/2; spaceStation.add(collar);
+		var dock=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.4,12),darkMat); dock.position.set(p.x,p.y,p.z); if(p.h) dock.rotation.z=Math.PI/2; spaceStation.add(dock);
+		var collar=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.04,6,16),glowMat); collar.position.set(p.x,p.y,p.z); if(p.h) collar.rotation.y=Math.PI/2; spaceStation.add(collar);
+	});
+	// Habitat modules
+	[-1.4,1.4].forEach(function(xOff){
+		var mod=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.1,14),metalMat); mod.position.set(xOff,1.1,0); spaceStation.add(mod);
+		for(var w=0;w<3;w++){var a=(w/3)*Math.PI*2; var win=new THREE.Mesh(new THREE.CircleGeometry(0.07,10),winMat); win.position.set(xOff+Math.sin(a)*0.33,1.1,Math.cos(a)*0.33); win.lookAt(new THREE.Vector3(xOff+Math.sin(a)*2,1.1,Math.cos(a)*2)); spaceStation.add(win);}
 	});
 
-	// Habitat Modules with porthole windows
-	[-1.4,1.4].forEach(function(xOff){
-		var mod=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.1,14),metalMat);
-		mod.position.set(xOff,1.1,0); spaceStation.add(mod);
-		for(var w=0;w<3;w++){
-			var a=(w/3)*Math.PI*2;
-			var win=new THREE.Mesh(new THREE.CircleGeometry(0.07,10),winMat);
-			win.position.set(xOff+Math.sin(a)*0.33,1.1,Math.cos(a)*0.33);
-			win.lookAt(new THREE.Vector3(xOff+Math.sin(a)*2,1.1,Math.cos(a)*2));
-			spaceStation.add(win);
-		}
+	// Communication Antenna (rotating)
+	antGroup=new THREE.Group(); antGroup.position.set(0,2.6,0); spaceStation.add(antGroup);
+	var dish=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,8,0,Math.PI*2,0,Math.PI*0.45),antMat);
+	dish.rotation.x=Math.PI; dish.position.y=0.3; antGroup.add(dish);
+	var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.5,8),darkMat); stem.position.y=0.05; antGroup.add(stem);
+	[-0.5,0.5].forEach(function(xO){
+		var sAnt=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.6,6),antMat);
+		sAnt.position.set(xO,0.4,0); sAnt.rotation.z=xO>0?-0.4:0.4; antGroup.add(sAnt);
 	});
 }
 
@@ -120,11 +107,10 @@ function update(){
 	if(arToolkitSource.ready!==false) arToolkitContext.update(arToolkitSource.domElement);
 	if(ringGroup)  ringGroup.rotation.y  +=0.6*deltaTime;
 	if(panelGroup) panelGroup.rotation.y +=0.4*deltaTime;
+	if(antGroup)   antGroup.rotation.y   +=1.2*deltaTime;
 }
 function render(){renderer.render(scene,camera);}
-function animate(){
-	requestAnimationFrame(animate); deltaTime=clock.getDelta(); totalTime+=deltaTime; update(); render();
-}
+function animate(){requestAnimationFrame(animate); deltaTime=clock.getDelta(); totalTime+=deltaTime; update(); render();}
 </script>
 </body>
 </html>
