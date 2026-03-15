@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- COMMIT 10 – blinking status LEDs and station bob animation -->
 <head>
 	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
 	<title>AR Space Station - mediaLab3</title>
@@ -10,11 +11,16 @@
 	<script src="threex/threex-arbasecontrols.js"></script>
 	<script src="threex/threex-armarkercontrols.js"></script>
 	<style>
-		body{margin:0;overflow:hidden;font-family:Monospace;background:#000;}
-		#info{position:absolute;top:10px;left:10px;color:#00ffcc;font-size:13px;
-			background:rgba(0,0,0,0.65);padding:10px 14px;border-radius:8px;
-			border:1px solid #00ffcc44;z-index:100;pointer-events:none;}
-		#info h3{margin:0 0 5px 0;color:#fff;font-size:15px;} #info p{margin:2px 0;}
+		body { margin:0; overflow:hidden; font-family:Monospace; background:#000; }
+		#info {
+			position:absolute; top:10px; left:10px;
+			color:#00ffcc; font-size:13px;
+			background:rgba(0,0,0,0.65); padding:10px 14px;
+			border-radius:8px; border:1px solid #00ffcc44;
+			z-index:100; pointer-events:none;
+		}
+		#info h3 { margin:0 0 5px 0; color:#fff; font-size:15px; }
+		#info p  { margin:2px 0; }
 	</style>
 </head>
 <body>
@@ -25,103 +31,313 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 9 – thruster pods and observation cupola dome
+/* ================================================================
+   mediaLab3 – Option A
+   Complex 3D Space Station model built entirely with Three.js
+   Displayed on top of the HIRO AR marker via AR.js / jsartoolkit5
+   ================================================================ */
 
-var scene,camera,renderer,clock,deltaTime,totalTime;
-var arToolkitSource,arToolkitContext;
-var markerRoot1,spaceStation,ringGroup,panelGroup,antGroup;
+var scene, camera, renderer, clock, deltaTime, totalTime;
+var arToolkitSource, arToolkitContext;
+var markerRoot1, spaceStation;
+var markerVisible = false;
 
-initialize(); animate();
+initialize();
+animate();
 
-function initialize(){
-	scene=new THREE.Scene();
-	scene.add(new THREE.AmbientLight(0x334466,1.0));
-	var dir=new THREE.DirectionalLight(0xffffff,1.2); dir.position.set(5,10,5); scene.add(dir);
-	var ptB=new THREE.PointLight(0x4488ff,0.8,20); ptB.position.set(-3,3,-3); scene.add(ptB);
-	var ptO=new THREE.PointLight(0xff8844,0.5,15); ptO.position.set(3,-2,3); scene.add(ptO);
-	camera=new THREE.Camera(); scene.add(camera);
-	renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-	renderer.setClearColor(new THREE.Color('lightgrey'),0); renderer.setSize(640,480);
-	renderer.domElement.style.position='absolute'; renderer.domElement.style.top='0px'; renderer.domElement.style.left='0px';
+/* ── INITIALIZE ─────────────────────────────────────────────────── */
+function initialize() {
+	scene = new THREE.Scene();
+
+	scene.add(new THREE.AmbientLight(0x334466, 1.0));
+
+	var dir = new THREE.DirectionalLight(0xffffff, 1.2);
+	dir.position.set(5, 10, 5);
+	scene.add(dir);
+
+	var ptBlue = new THREE.PointLight(0x4488ff, 0.8, 20);
+	ptBlue.position.set(-3, 3, -3);
+	scene.add(ptBlue);
+
+	var ptOrange = new THREE.PointLight(0xff8844, 0.5, 15);
+	ptOrange.position.set(3, -2, 3);
+	scene.add(ptOrange);
+
+	camera = new THREE.Camera();
+	scene.add(camera);
+
+	renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+	renderer.setClearColor(new THREE.Color('lightgrey'), 0);
+	renderer.setSize(640, 480);
+	renderer.domElement.style.position = 'absolute';
+	renderer.domElement.style.top = '0px';
+	renderer.domElement.style.left = '0px';
 	document.body.appendChild(renderer.domElement);
-	clock=new THREE.Clock(); deltaTime=0; totalTime=0;
-	arToolkitSource=new THREEx.ArToolkitSource({sourceType:'webcam'});
-	function onResize(){
-		arToolkitSource.onResize(); arToolkitSource.copySizeTo(renderer.domElement);
-		if(arToolkitContext.arController!==null) arToolkitSource.copySizeTo(arToolkitContext.arController.canvas);
-	}
-	arToolkitSource.init(function onReady(){onResize();}); window.addEventListener('resize',function(){onResize();});
-	arToolkitContext=new THREEx.ArToolkitContext({cameraParametersUrl:'data/camera_para.dat',detectionMode:'mono'});
-	arToolkitContext.init(function onCompleted(){camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());});
-	markerRoot1=new THREE.Group(); scene.add(markerRoot1);
-	new THREEx.ArMarkerControls(arToolkitContext,markerRoot1,{type:'pattern',patternUrl:'data/hiro.patt'});
-	spaceStation=new THREE.Group(); spaceStation.scale.set(0.55,0.55,0.55); markerRoot1.add(spaceStation);
 
-	var metalMat =new THREE.MeshPhongMaterial({color:0xaabbcc,specular:0x445566,shininess:80});
-	var darkMat  =new THREE.MeshPhongMaterial({color:0x334455,specular:0x223344,shininess:60});
-	var ringMat  =new THREE.MeshPhongMaterial({color:0x7a8fa8,transparent:true,opacity:0.8});
-	var solarMat =new THREE.MeshPhongMaterial({color:0x1a1a8c,specular:0x4444ff,shininess:120,transparent:true,opacity:0.85,side:THREE.DoubleSide});
-	var glowMat  =new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00aa88,transparent:true,opacity:0.7});
-	var winMat   =new THREE.MeshPhongMaterial({color:0x88ccff,emissive:0x224466,shininess:300,transparent:true,opacity:0.6});
-	var antMat   =new THREE.MeshPhongMaterial({color:0xdddddd,specular:0xffffff,shininess:200});
-	var thrustMat=new THREE.MeshPhongMaterial({color:0xff6622,emissive:0xaa3311,shininess:100,transparent:true,opacity:0.9});
+	clock     = new THREE.Clock();
+	deltaTime = 0;
+	totalTime = 0;
 
-	// Hub
-	var hub=new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),metalMat); hub.position.y=1.1; spaceStation.add(hub);
-	var band=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat); band.position.y=1.1; spaceStation.add(band);
-	// Spines
-	var spine=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12),darkMat); spine.rotation.z=Math.PI/2; spine.position.y=1.1; spaceStation.add(spine);
-	var vSpine=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12),darkMat); vSpine.position.y=1.1; spaceStation.add(vSpine);
-	// Ring
-	ringGroup=new THREE.Group(); ringGroup.position.y=1.1; spaceStation.add(ringGroup);
-	var torus=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.22,10,48),ringMat); torus.rotation.x=Math.PI/2; ringGroup.add(torus);
-	for(var s=0;s<6;s++){var sg=new THREE.Group(); sg.rotation.y=(s/6)*Math.PI*2; var sm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),darkMat); sm.position.x=0.9; sm.rotation.z=Math.PI/2; sg.add(sm); ringGroup.add(sg);}
-	// Solar panels
-	panelGroup=new THREE.Group(); panelGroup.position.y=1.1; spaceStation.add(panelGroup);
-	[-1,1].forEach(function(side){
-		var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.2,8),darkMat); arm.rotation.z=Math.PI/2; arm.position.x=side*1.85; panelGroup.add(arm);
-		for(var p=-1;p<=1;p++){var panel=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,0.55),solarMat); panel.position.x=side*2.65; panel.position.z=p*0.65; panelGroup.add(panel);}
-	});
-	// Docking ports
-	[{x:0,y:2.6,z:0,h:false},{x:0,y:-0.4,z:0,h:false},{x:2.5,y:1.1,z:0,h:true},{x:-2.5,y:1.1,z:0,h:true}].forEach(function(p){
-		var dock=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.4,12),darkMat); dock.position.set(p.x,p.y,p.z); if(p.h) dock.rotation.z=Math.PI/2; spaceStation.add(dock);
-		var collar=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.04,6,16),glowMat); collar.position.set(p.x,p.y,p.z); if(p.h) collar.rotation.y=Math.PI/2; spaceStation.add(collar);
-	});
-	// Habitat modules
-	[-1.4,1.4].forEach(function(xOff){
-		var mod=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.1,14),metalMat); mod.position.set(xOff,1.1,0); spaceStation.add(mod);
-		for(var w=0;w<3;w++){var a=(w/3)*Math.PI*2; var win=new THREE.Mesh(new THREE.CircleGeometry(0.07,10),winMat); win.position.set(xOff+Math.sin(a)*0.33,1.1,Math.cos(a)*0.33); win.lookAt(new THREE.Vector3(xOff+Math.sin(a)*2,1.1,Math.cos(a)*2)); spaceStation.add(win);}
-	});
-	// Antenna
-	antGroup=new THREE.Group(); antGroup.position.set(0,2.6,0); spaceStation.add(antGroup);
-	var dish=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,8,0,Math.PI*2,0,Math.PI*0.45),antMat); dish.rotation.x=Math.PI; dish.position.y=0.3; antGroup.add(dish);
-	var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.5,8),darkMat); stem.position.y=0.05; antGroup.add(stem);
-	[-0.5,0.5].forEach(function(xO){var sAnt=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.6,6),antMat); sAnt.position.set(xO,0.4,0); sAnt.rotation.z=xO>0?-0.4:0.4; antGroup.add(sAnt);});
+	arToolkitSource = new THREEx.ArToolkitSource({ sourceType:'webcam' });
 
-	// Thruster Pods (4 pods)
-	for(var i=0;i<4;i++){
-		var ang=(i/4)*Math.PI*2;
-		var pod=new THREE.Group(); pod.position.set(Math.cos(ang)*2.0,1.1,Math.sin(ang)*2.0);
-		var podBody=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,0.5,8),darkMat); podBody.rotation.x=Math.PI/2; pod.add(podBody);
-		var nozzle=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.15,0.22,8),thrustMat); nozzle.rotation.x=Math.PI/2; nozzle.position.z=0.35; pod.add(nozzle);
-		spaceStation.add(pod);
+	function onResize() {
+		arToolkitSource.onResize();
+		arToolkitSource.copySizeTo(renderer.domElement);
+		if (arToolkitContext.arController !== null)
+			arToolkitSource.copySizeTo(arToolkitContext.arController.canvas);
 	}
 
-	// Observation Cupola
-	var cupola=new THREE.Mesh(new THREE.SphereGeometry(0.38,12,8,0,Math.PI*2,0,Math.PI*0.55),winMat);
-	cupola.position.set(0,1.1,0.9); cupola.rotation.x=-Math.PI*0.3; spaceStation.add(cupola);
-	var cupolaFrame=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.035,6,20),darkMat);
-	cupolaFrame.position.set(0,1.1,0.9); cupolaFrame.rotation.x=-Math.PI*0.3; spaceStation.add(cupolaFrame);
+	arToolkitSource.init(function onReady() { onResize(); });
+	window.addEventListener('resize', function() { onResize(); });
+
+	arToolkitContext = new THREEx.ArToolkitContext({
+		cameraParametersUrl: 'data/camera_para.dat',
+		detectionMode: 'mono'
+	});
+	arToolkitContext.init(function onCompleted() {
+		camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());
+	});
+
+	markerRoot1 = new THREE.Group();
+	scene.add(markerRoot1);
+	new THREEx.ArMarkerControls(arToolkitContext, markerRoot1, {
+		type:'pattern', patternUrl:'data/hiro.patt'
+	});
+
+	spaceStation = buildSpaceStation();
+	spaceStation.scale.set(0.55, 0.55, 0.55);
+	markerRoot1.add(spaceStation);
 }
 
-function update(){
-	if(arToolkitSource.ready!==false) arToolkitContext.update(arToolkitSource.domElement);
-	if(ringGroup)  ringGroup.rotation.y  +=0.6*deltaTime;
-	if(panelGroup) panelGroup.rotation.y +=0.4*deltaTime;
-	if(antGroup)   antGroup.rotation.y   +=1.2*deltaTime;
+/* ── BUILD SPACE STATION ────────────────────────────────────────── */
+function buildSpaceStation() {
+	var g = new THREE.Group();
+
+	/* -- Materials -- */
+	var metalMat = new THREE.MeshPhongMaterial({ color:0xaabbcc, specular:0x445566, shininess:80 });
+	var darkMat  = new THREE.MeshPhongMaterial({ color:0x334455, specular:0x223344, shininess:60 });
+	var solarMat = new THREE.MeshPhongMaterial({
+		color:0x1a1a8c, specular:0x4444ff, shininess:120,
+		transparent:true, opacity:0.85, side:THREE.DoubleSide
+	});
+	var glowMat  = new THREE.MeshPhongMaterial({
+		color:0x00ffcc, emissive:0x00aa88, shininess:200,
+		transparent:true, opacity:0.7
+	});
+	var winMat   = new THREE.MeshPhongMaterial({
+		color:0x88ccff, emissive:0x224466, shininess:300,
+		transparent:true, opacity:0.6
+	});
+	var thrustMat = new THREE.MeshPhongMaterial({
+		color:0xff6622, emissive:0xaa3311, shininess:100,
+		transparent:true, opacity:0.9
+	});
+	var antMat   = new THREE.MeshPhongMaterial({ color:0xdddddd, specular:0xffffff, shininess:200 });
+	var ringMat  = new THREE.MeshPhongMaterial({
+		color:0x7a8fa8, specular:0xaabbcc, shininess:90,
+		transparent:true, opacity:0.8
+	});
+
+	/* ─ 1. Central Hub ─ */
+	var hub = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 16), metalMat);
+	hub.position.y = 1.1;
+	g.add(hub);
+
+	var band = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 8, 32), darkMat);
+	band.position.y = 1.1;
+	g.add(band);
+
+	/* ─ 2. Horizontal Spine ─ */
+	var spine = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 5.0, 12), darkMat);
+	spine.rotation.z = Math.PI / 2;
+	spine.position.y = 1.1;
+	g.add(spine);
+
+	/* ─ 3. Vertical Spine ─ */
+	var vSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.2, 12), darkMat);
+	vSpine.position.y = 1.1;
+	g.add(vSpine);
+
+	/* ─ 4. Rotating Habitat Ring ─ */
+	var ringGroup = new THREE.Group();
+	ringGroup.position.y = 1.1;
+	ringGroup.userData.type = 'ring';
+	g.add(ringGroup);
+
+	var torusMesh = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.22, 10, 48), ringMat);
+	torusMesh.rotation.x = Math.PI / 2;
+	ringGroup.add(torusMesh);
+
+	for (var s = 0; s < 6; s++) {
+		var sg = new THREE.Group();
+		sg.rotation.y = (s / 6) * Math.PI * 2;
+		var sm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6), darkMat);
+		sm.position.x = 0.9;
+		sm.rotation.z = Math.PI / 2;
+		sg.add(sm);
+		ringGroup.add(sg);
+	}
+
+	/* ─ 5. Solar Panel Arrays ─ */
+	var panelGroup = new THREE.Group();
+	panelGroup.position.y = 1.1;
+	panelGroup.userData.type = 'solar';
+	g.add(panelGroup);
+
+	[-1, 1].forEach(function(side) {
+		var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2, 8), darkMat);
+		arm.rotation.z = Math.PI / 2;
+		arm.position.x = side * 1.85;
+		panelGroup.add(arm);
+		for (var p = -1; p <= 1; p++) {
+			var panel = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.55), solarMat);
+			panel.position.x = side * 2.65;
+			panel.position.z = p * 0.65;
+			panelGroup.add(panel);
+		}
+	});
+
+	/* ─ 6. Docking Ports ─ */
+	[
+		{x:0,    y:2.6,  z:0,  horiz:false},
+		{x:0,    y:-0.4, z:0,  horiz:false},
+		{x:2.5,  y:1.1,  z:0,  horiz:true},
+		{x:-2.5, y:1.1,  z:0,  horiz:true}
+	].forEach(function(p) {
+		var dock = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.4, 12), darkMat);
+		dock.position.set(p.x, p.y, p.z);
+		if (p.horiz) dock.rotation.z = Math.PI / 2;
+		g.add(dock);
+		var collar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 6, 16), glowMat);
+		collar.position.set(p.x, p.y, p.z);
+		if (p.horiz) collar.rotation.y = Math.PI / 2;
+		g.add(collar);
+	});
+
+	/* ─ 7. Habitat Modules ─ */
+	[-1.4, 1.4].forEach(function(xOff) {
+		var mod = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.1, 14), metalMat);
+		mod.position.set(xOff, 1.1, 0);
+		g.add(mod);
+		for (var w = 0; w < 3; w++) {
+			var a = (w / 3) * Math.PI * 2;
+			var win = new THREE.Mesh(new THREE.CircleGeometry(0.07, 10), winMat);
+			win.position.set(xOff + Math.sin(a)*0.33, 1.1, Math.cos(a)*0.33);
+			win.lookAt(new THREE.Vector3(xOff + Math.sin(a)*2, 1.1, Math.cos(a)*2));
+			g.add(win);
+		}
+	});
+
+	/* ─ 8. Antenna Assembly ─ */
+	var antGroup = new THREE.Group();
+	antGroup.position.set(0, 2.6, 0);
+	antGroup.userData.type = 'antenna';
+	g.add(antGroup);
+
+	var dish = new THREE.Mesh(
+		new THREE.SphereGeometry(0.45, 12, 8, 0, Math.PI*2, 0, Math.PI*0.45),
+		antMat
+	);
+	dish.rotation.x = Math.PI;
+	dish.position.y = 0.3;
+	antGroup.add(dish);
+
+	var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), darkMat);
+	stem.position.y = 0.05;
+	antGroup.add(stem);
+
+	[-0.5, 0.5].forEach(function(xO) {
+		var sAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 6), antMat);
+		sAnt.position.set(xO, 0.4, 0);
+		sAnt.rotation.z = xO > 0 ? -0.4 : 0.4;
+		antGroup.add(sAnt);
+	});
+
+	/* ─ 9. Thruster Pods ─ */
+	for (var i = 0; i < 4; i++) {
+		var ang = (i / 4) * Math.PI * 2;
+		var pod = new THREE.Group();
+		pod.position.set(Math.cos(ang)*2.0, 1.1, Math.sin(ang)*2.0);
+		var podBody = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.5, 8), darkMat);
+		podBody.rotation.x = Math.PI / 2;
+		pod.add(podBody);
+		var nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 0.22, 8), thrustMat);
+		nozzle.rotation.x = Math.PI / 2;
+		nozzle.position.z = 0.35;
+		pod.add(nozzle);
+		g.add(pod);
+	}
+
+	/* ─ 10. Observation Cupola ─ */
+	var cupola = new THREE.Mesh(
+		new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI*2, 0, Math.PI*0.55),
+		winMat
+	);
+	cupola.position.set(0, 1.1, 0.9);
+	cupola.rotation.x = -Math.PI * 0.3;
+	g.add(cupola);
+
+	var cupolaFrame = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 6, 20), darkMat);
+	cupolaFrame.position.set(0, 1.1, 0.9);
+	cupolaFrame.rotation.x = -Math.PI * 0.3;
+	g.add(cupolaFrame);
+
+	/* ─ 11. Status LEDs ─ */
+	[
+		{x:2.5,  y:1.1,  z:0, c:0xff0000},
+		{x:-2.5, y:1.1,  z:0, c:0x00ff00},
+		{x:0,    y:2.6,  z:0, c:0x00ffff},
+		{x:0,    y:-0.4, z:0, c:0xffff00}
+	].forEach(function(led) {
+		var lm = new THREE.Mesh(
+			new THREE.SphereGeometry(0.045, 6, 6),
+			new THREE.MeshPhongMaterial({ color:led.c, emissive:led.c, shininess:200 })
+		);
+		lm.position.set(led.x, led.y, led.z);
+		lm.userData.type = 'led';
+		g.add(lm);
+	});
+
+	return g;
 }
-function render(){renderer.render(scene,camera);}
-function animate(){requestAnimationFrame(animate); deltaTime=clock.getDelta(); totalTime+=deltaTime; update(); render();}
+
+/* ── UPDATE ─────────────────────────────────────────────────────── */
+function update() {
+	if (arToolkitSource.ready !== false)
+		arToolkitContext.update(arToolkitSource.domElement);
+
+	var nowVisible = markerRoot1.visible;
+	if (nowVisible !== markerVisible) {
+		markerVisible = nowVisible;
+		document.getElementById('markerStatus').textContent =
+			markerVisible ? '✅ Marker detected!' : '👁 Searching for marker...';
+	}
+
+	if (!spaceStation) return;
+
+	spaceStation.traverse(function(obj) {
+		if (obj.userData.type === 'solar')   obj.rotation.y += 0.4 * deltaTime;
+		if (obj.userData.type === 'ring')    obj.rotation.y += 0.6 * deltaTime;
+		if (obj.userData.type === 'antenna') obj.rotation.y += 1.2 * deltaTime;
+		if (obj.userData.type === 'led') {
+			var blink = Math.abs(Math.sin(totalTime * 3 + obj.position.x));
+			obj.visible = blink > 0.3;
+		}
+	});
+
+	// Gentle bob
+	spaceStation.position.y = Math.sin(totalTime * 0.8) * 0.05;
+}
+
+/* ── RENDER / ANIMATE ───────────────────────────────────────────── */
+function render()   { renderer.render(scene, camera); }
+function animate()  {
+	requestAnimationFrame(animate);
+	deltaTime  = clock.getDelta();
+	totalTime += deltaTime;
+	update();
+	render();
+}
 </script>
 </body>
 </html>
