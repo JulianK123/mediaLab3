@@ -26,11 +26,11 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 3 – horizontal and vertical spine cylinders
+// COMMIT 4 – rotating habitat ring with 6 spokes
 
 var scene, camera, renderer, clock, deltaTime, totalTime;
 var arToolkitSource, arToolkitContext;
-var markerRoot1, spaceStation;
+var markerRoot1, spaceStation, ringGroup;
 
 initialize();
 animate();
@@ -39,70 +39,85 @@ function initialize() {
 	scene = new THREE.Scene();
 	scene.add(new THREE.AmbientLight(0x334466, 1.0));
 	var dir = new THREE.DirectionalLight(0xffffff, 1.2);
-	dir.position.set(5, 10, 5); scene.add(dir);
-	scene.add(Object.assign(new THREE.PointLight(0x4488ff,0.8,20),{position:{x:-3,y:3,z:-3}}));
-	scene.add(Object.assign(new THREE.PointLight(0xff8844,0.5,15),{position:{x:3,y:-2,z:3}}));
+	dir.position.set(5,10,5); scene.add(dir);
+	var ptBlue = new THREE.PointLight(0x4488ff,0.8,20);
+	ptBlue.position.set(-3,3,-3); scene.add(ptBlue);
+	var ptOrange = new THREE.PointLight(0xff8844,0.5,15);
+	ptOrange.position.set(3,-2,3); scene.add(ptOrange);
 
 	camera = new THREE.Camera(); scene.add(camera);
-
 	renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 	renderer.setClearColor(new THREE.Color('lightgrey'), 0);
-	renderer.setSize(640, 480);
-	renderer.domElement.style.position = 'absolute';
-	renderer.domElement.style.top = '0px';
-	renderer.domElement.style.left = '0px';
+	renderer.setSize(640,480);
+	renderer.domElement.style.position='absolute';
+	renderer.domElement.style.top='0px';
+	renderer.domElement.style.left='0px';
 	document.body.appendChild(renderer.domElement);
 
-	clock = new THREE.Clock(); deltaTime = 0; totalTime = 0;
+	clock=new THREE.Clock(); deltaTime=0; totalTime=0;
 
-	arToolkitSource = new THREEx.ArToolkitSource({ sourceType:'webcam' });
-	function onResize() {
+	arToolkitSource=new THREEx.ArToolkitSource({sourceType:'webcam'});
+	function onResize(){
 		arToolkitSource.onResize();
 		arToolkitSource.copySizeTo(renderer.domElement);
-		if (arToolkitContext.arController !== null)
+		if(arToolkitContext.arController!==null)
 			arToolkitSource.copySizeTo(arToolkitContext.arController.canvas);
 	}
-	arToolkitSource.init(function onReady() { onResize(); });
-	window.addEventListener('resize', function() { onResize(); });
-	arToolkitContext = new THREEx.ArToolkitContext({ cameraParametersUrl:'data/camera_para.dat', detectionMode:'mono' });
-	arToolkitContext.init(function onCompleted() { camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix()); });
+	arToolkitSource.init(function onReady(){onResize();});
+	window.addEventListener('resize',function(){onResize();});
+	arToolkitContext=new THREEx.ArToolkitContext({cameraParametersUrl:'data/camera_para.dat',detectionMode:'mono'});
+	arToolkitContext.init(function onCompleted(){camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());});
 
-	markerRoot1 = new THREE.Group(); scene.add(markerRoot1);
-	new THREEx.ArMarkerControls(arToolkitContext, markerRoot1, { type:'pattern', patternUrl:'data/hiro.patt' });
+	markerRoot1=new THREE.Group(); scene.add(markerRoot1);
+	new THREEx.ArMarkerControls(arToolkitContext,markerRoot1,{type:'pattern',patternUrl:'data/hiro.patt'});
 
-	spaceStation = new THREE.Group();
-	spaceStation.scale.set(0.55, 0.55, 0.55);
+	spaceStation=new THREE.Group();
+	spaceStation.scale.set(0.55,0.55,0.55);
 	markerRoot1.add(spaceStation);
 
-	var metalMat = new THREE.MeshPhongMaterial({ color:0xaabbcc, specular:0x445566, shininess:80 });
-	var darkMat  = new THREE.MeshPhongMaterial({ color:0x334455, specular:0x223344, shininess:60 });
+	var metalMat=new THREE.MeshPhongMaterial({color:0xaabbcc,specular:0x445566,shininess:80});
+	var darkMat =new THREE.MeshPhongMaterial({color:0x334455,specular:0x223344,shininess:60});
+	var ringMat =new THREE.MeshPhongMaterial({color:0x7a8fa8,specular:0xaabbcc,shininess:90,transparent:true,opacity:0.8});
 
-	// Central Hub
-	var hub = new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16), metalMat);
-	hub.position.y = 1.1; spaceStation.add(hub);
+	// Hub
+	var hub=new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),metalMat);
+	hub.position.y=1.1; spaceStation.add(hub);
+	var band=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat);
+	band.position.y=1.1; spaceStation.add(band);
 
-	var band = new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32), darkMat);
-	band.position.y = 1.1; spaceStation.add(band);
+	// Spines
+	var spine=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12),darkMat);
+	spine.rotation.z=Math.PI/2; spine.position.y=1.1; spaceStation.add(spine);
+	var vSpine=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12),darkMat);
+	vSpine.position.y=1.1; spaceStation.add(vSpine);
 
-	// Horizontal Spine
-	var spine = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,5.0,12), darkMat);
-	spine.rotation.z = Math.PI/2; spine.position.y = 1.1;
-	spaceStation.add(spine);
+	// Rotating Habitat Ring
+	ringGroup=new THREE.Group();
+	ringGroup.position.y=1.1;
+	spaceStation.add(ringGroup);
 
-	// Vertical Spine
-	var vSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12), darkMat);
-	vSpine.position.y = 1.1;
-	spaceStation.add(vSpine);
+	var torus=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.22,10,48),ringMat);
+	torus.rotation.x=Math.PI/2; ringGroup.add(torus);
+
+	// 6 spokes
+	for(var s=0;s<6;s++){
+		var sg=new THREE.Group();
+		sg.rotation.y=(s/6)*Math.PI*2;
+		var sm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),darkMat);
+		sm.position.x=0.9; sm.rotation.z=Math.PI/2;
+		sg.add(sm); ringGroup.add(sg);
+	}
 }
 
-function update() {
-	if (arToolkitSource.ready !== false)
+function update(){
+	if(arToolkitSource.ready!==false)
 		arToolkitContext.update(arToolkitSource.domElement);
+	if(ringGroup) ringGroup.rotation.y+=0.6*deltaTime;
 }
-function render()  { renderer.render(scene, camera); }
-function animate() {
+function render(){renderer.render(scene,camera);}
+function animate(){
 	requestAnimationFrame(animate);
-	deltaTime = clock.getDelta(); totalTime += deltaTime;
+	deltaTime=clock.getDelta(); totalTime+=deltaTime;
 	update(); render();
 }
 </script>
