@@ -25,7 +25,7 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 8 – rotating communication antenna dish
+// COMMIT 9 – thruster pods and observation cupola dome
 
 var scene,camera,renderer,clock,deltaTime,totalTime;
 var arToolkitSource,arToolkitContext;
@@ -57,13 +57,14 @@ function initialize(){
 	new THREEx.ArMarkerControls(arToolkitContext,markerRoot1,{type:'pattern',patternUrl:'data/hiro.patt'});
 	spaceStation=new THREE.Group(); spaceStation.scale.set(0.55,0.55,0.55); markerRoot1.add(spaceStation);
 
-	var metalMat=new THREE.MeshPhongMaterial({color:0xaabbcc,specular:0x445566,shininess:80});
-	var darkMat =new THREE.MeshPhongMaterial({color:0x334455,specular:0x223344,shininess:60});
-	var ringMat =new THREE.MeshPhongMaterial({color:0x7a8fa8,transparent:true,opacity:0.8});
-	var solarMat=new THREE.MeshPhongMaterial({color:0x1a1a8c,specular:0x4444ff,shininess:120,transparent:true,opacity:0.85,side:THREE.DoubleSide});
-	var glowMat =new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00aa88,transparent:true,opacity:0.7});
-	var winMat  =new THREE.MeshPhongMaterial({color:0x88ccff,emissive:0x224466,shininess:300,transparent:true,opacity:0.6});
-	var antMat  =new THREE.MeshPhongMaterial({color:0xdddddd,specular:0xffffff,shininess:200});
+	var metalMat =new THREE.MeshPhongMaterial({color:0xaabbcc,specular:0x445566,shininess:80});
+	var darkMat  =new THREE.MeshPhongMaterial({color:0x334455,specular:0x223344,shininess:60});
+	var ringMat  =new THREE.MeshPhongMaterial({color:0x7a8fa8,transparent:true,opacity:0.8});
+	var solarMat =new THREE.MeshPhongMaterial({color:0x1a1a8c,specular:0x4444ff,shininess:120,transparent:true,opacity:0.85,side:THREE.DoubleSide});
+	var glowMat  =new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00aa88,transparent:true,opacity:0.7});
+	var winMat   =new THREE.MeshPhongMaterial({color:0x88ccff,emissive:0x224466,shininess:300,transparent:true,opacity:0.6});
+	var antMat   =new THREE.MeshPhongMaterial({color:0xdddddd,specular:0xffffff,shininess:200});
+	var thrustMat=new THREE.MeshPhongMaterial({color:0xff6622,emissive:0xaa3311,shininess:100,transparent:true,opacity:0.9});
 
 	// Hub
 	var hub=new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),metalMat); hub.position.y=1.1; spaceStation.add(hub);
@@ -91,16 +92,26 @@ function initialize(){
 		var mod=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.1,14),metalMat); mod.position.set(xOff,1.1,0); spaceStation.add(mod);
 		for(var w=0;w<3;w++){var a=(w/3)*Math.PI*2; var win=new THREE.Mesh(new THREE.CircleGeometry(0.07,10),winMat); win.position.set(xOff+Math.sin(a)*0.33,1.1,Math.cos(a)*0.33); win.lookAt(new THREE.Vector3(xOff+Math.sin(a)*2,1.1,Math.cos(a)*2)); spaceStation.add(win);}
 	});
-
-	// Communication Antenna (rotating)
+	// Antenna
 	antGroup=new THREE.Group(); antGroup.position.set(0,2.6,0); spaceStation.add(antGroup);
-	var dish=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,8,0,Math.PI*2,0,Math.PI*0.45),antMat);
-	dish.rotation.x=Math.PI; dish.position.y=0.3; antGroup.add(dish);
+	var dish=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,8,0,Math.PI*2,0,Math.PI*0.45),antMat); dish.rotation.x=Math.PI; dish.position.y=0.3; antGroup.add(dish);
 	var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.5,8),darkMat); stem.position.y=0.05; antGroup.add(stem);
-	[-0.5,0.5].forEach(function(xO){
-		var sAnt=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.6,6),antMat);
-		sAnt.position.set(xO,0.4,0); sAnt.rotation.z=xO>0?-0.4:0.4; antGroup.add(sAnt);
-	});
+	[-0.5,0.5].forEach(function(xO){var sAnt=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.6,6),antMat); sAnt.position.set(xO,0.4,0); sAnt.rotation.z=xO>0?-0.4:0.4; antGroup.add(sAnt);});
+
+	// Thruster Pods (4 pods)
+	for(var i=0;i<4;i++){
+		var ang=(i/4)*Math.PI*2;
+		var pod=new THREE.Group(); pod.position.set(Math.cos(ang)*2.0,1.1,Math.sin(ang)*2.0);
+		var podBody=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,0.5,8),darkMat); podBody.rotation.x=Math.PI/2; pod.add(podBody);
+		var nozzle=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.15,0.22,8),thrustMat); nozzle.rotation.x=Math.PI/2; nozzle.position.z=0.35; pod.add(nozzle);
+		spaceStation.add(pod);
+	}
+
+	// Observation Cupola
+	var cupola=new THREE.Mesh(new THREE.SphereGeometry(0.38,12,8,0,Math.PI*2,0,Math.PI*0.55),winMat);
+	cupola.position.set(0,1.1,0.9); cupola.rotation.x=-Math.PI*0.3; spaceStation.add(cupola);
+	var cupolaFrame=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.035,6,20),darkMat);
+	cupolaFrame.position.set(0,1.1,0.9); cupolaFrame.rotation.x=-Math.PI*0.3; spaceStation.add(cupolaFrame);
 }
 
 function update(){
