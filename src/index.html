@@ -10,12 +10,12 @@
 	<script src="threex/threex-arbasecontrols.js"></script>
 	<script src="threex/threex-armarkercontrols.js"></script>
 	<style>
-		body { margin:0; overflow:hidden; font-family:Monospace; background:#000; }
-		#info { position:absolute; top:10px; left:10px; color:#00ffcc; font-size:13px;
-			background:rgba(0,0,0,0.65); padding:10px 14px; border-radius:8px;
-			border:1px solid #00ffcc44; z-index:100; pointer-events:none; }
-		#info h3 { margin:0 0 5px 0; color:#fff; font-size:15px; }
-		#info p  { margin:2px 0; }
+		body{margin:0;overflow:hidden;font-family:Monospace;background:#000;}
+		#info{position:absolute;top:10px;left:10px;color:#00ffcc;font-size:13px;
+			background:rgba(0,0,0,0.65);padding:10px 14px;border-radius:8px;
+			border:1px solid #00ffcc44;z-index:100;pointer-events:none;}
+		#info h3{margin:0 0 5px 0;color:#fff;font-size:15px;}
+		#info p{margin:2px 0;}
 	</style>
 </head>
 <body>
@@ -26,28 +26,26 @@
 	<p id="markerStatus">👁 Searching for marker...</p>
 </div>
 <script>
-// COMMIT 4 – rotating habitat ring with 6 spokes
+// COMMIT 5 – solar panel arrays with slow rotation animation
 
-var scene, camera, renderer, clock, deltaTime, totalTime;
-var arToolkitSource, arToolkitContext;
-var markerRoot1, spaceStation, ringGroup;
+var scene,camera,renderer,clock,deltaTime,totalTime;
+var arToolkitSource,arToolkitContext;
+var markerRoot1,spaceStation,ringGroup,panelGroup;
 
 initialize();
 animate();
 
-function initialize() {
-	scene = new THREE.Scene();
-	scene.add(new THREE.AmbientLight(0x334466, 1.0));
-	var dir = new THREE.DirectionalLight(0xffffff, 1.2);
+function initialize(){
+	scene=new THREE.Scene();
+	scene.add(new THREE.AmbientLight(0x334466,1.0));
+	var dir=new THREE.DirectionalLight(0xffffff,1.2);
 	dir.position.set(5,10,5); scene.add(dir);
-	var ptBlue = new THREE.PointLight(0x4488ff,0.8,20);
-	ptBlue.position.set(-3,3,-3); scene.add(ptBlue);
-	var ptOrange = new THREE.PointLight(0xff8844,0.5,15);
-	ptOrange.position.set(3,-2,3); scene.add(ptOrange);
+	var ptB=new THREE.PointLight(0x4488ff,0.8,20); ptB.position.set(-3,3,-3); scene.add(ptB);
+	var ptO=new THREE.PointLight(0xff8844,0.5,15); ptO.position.set(3,-2,3); scene.add(ptO);
 
-	camera = new THREE.Camera(); scene.add(camera);
-	renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
-	renderer.setClearColor(new THREE.Color('lightgrey'), 0);
+	camera=new THREE.Camera(); scene.add(camera);
+	renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+	renderer.setClearColor(new THREE.Color('lightgrey'),0);
 	renderer.setSize(640,480);
 	renderer.domElement.style.position='absolute';
 	renderer.domElement.style.top='0px';
@@ -78,8 +76,9 @@ function initialize() {
 	var metalMat=new THREE.MeshPhongMaterial({color:0xaabbcc,specular:0x445566,shininess:80});
 	var darkMat =new THREE.MeshPhongMaterial({color:0x334455,specular:0x223344,shininess:60});
 	var ringMat =new THREE.MeshPhongMaterial({color:0x7a8fa8,specular:0xaabbcc,shininess:90,transparent:true,opacity:0.8});
+	var solarMat=new THREE.MeshPhongMaterial({color:0x1a1a8c,specular:0x4444ff,shininess:120,transparent:true,opacity:0.85,side:THREE.DoubleSide});
 
-	// Hub
+	// Hub + band
 	var hub=new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),metalMat);
 	hub.position.y=1.1; spaceStation.add(hub);
 	var band=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.08,8,32),darkMat);
@@ -91,28 +90,33 @@ function initialize() {
 	var vSpine=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,3.2,12),darkMat);
 	vSpine.position.y=1.1; spaceStation.add(vSpine);
 
-	// Rotating Habitat Ring
-	ringGroup=new THREE.Group();
-	ringGroup.position.y=1.1;
-	spaceStation.add(ringGroup);
-
+	// Habitat Ring
+	ringGroup=new THREE.Group(); ringGroup.position.y=1.1; spaceStation.add(ringGroup);
 	var torus=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.22,10,48),ringMat);
 	torus.rotation.x=Math.PI/2; ringGroup.add(torus);
-
-	// 6 spokes
 	for(var s=0;s<6;s++){
-		var sg=new THREE.Group();
-		sg.rotation.y=(s/6)*Math.PI*2;
+		var sg=new THREE.Group(); sg.rotation.y=(s/6)*Math.PI*2;
 		var sm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),darkMat);
-		sm.position.x=0.9; sm.rotation.z=Math.PI/2;
-		sg.add(sm); ringGroup.add(sg);
+		sm.position.x=0.9; sm.rotation.z=Math.PI/2; sg.add(sm); ringGroup.add(sg);
 	}
+
+	// Solar Panel Arrays
+	panelGroup=new THREE.Group(); panelGroup.position.y=1.1; spaceStation.add(panelGroup);
+	[-1,1].forEach(function(side){
+		var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.2,8),darkMat);
+		arm.rotation.z=Math.PI/2; arm.position.x=side*1.85; panelGroup.add(arm);
+		for(var p=-1;p<=1;p++){
+			var panel=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,0.55),solarMat);
+			panel.position.x=side*2.65; panel.position.z=p*0.65; panelGroup.add(panel);
+		}
+	});
 }
 
 function update(){
 	if(arToolkitSource.ready!==false)
 		arToolkitContext.update(arToolkitSource.domElement);
-	if(ringGroup) ringGroup.rotation.y+=0.6*deltaTime;
+	if(ringGroup)  ringGroup.rotation.y  +=0.6*deltaTime;
+	if(panelGroup) panelGroup.rotation.y +=0.4*deltaTime;
 }
 function render(){renderer.render(scene,camera);}
 function animate(){
